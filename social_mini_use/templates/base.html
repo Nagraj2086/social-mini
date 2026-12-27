@@ -1,0 +1,78 @@
+{% load tailwind_cli %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniSocial</title>
+  <!-- <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script> -->
+  {% tailwind_css %}
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+  <nav class="bg-white border-b sticky top-0 z-10">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex justify-between items-center">
+      <a href="{% url 'feed' %}" class="text-xl font-bold text-blue-600">MiniSocial</a>
+      <div class="flex items-center gap-4 text-sm font-medium">
+        {% if user.is_authenticated %}
+          <a href="{% url 'feed' %}" class="hover:text-blue-600">Feed</a>
+          <a href="{% url 'profile' user.username %}" class="hover:text-blue-600">@{{ user.username }}</a>
+          <form method="post" action="{% url 'logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="text-red-500 hover:underline">Logout</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}" class="hover:text-blue-600">Login</a>
+          <a href="{% url 'register' %}" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-2xl mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    function getCookie(name) {
+      let value = null;
+      if (document.cookie && document.cookie !== '') {
+        for (const cookie of document.cookie.split(';')) {
+          const c = cookie.trim();
+          if (c.startsWith(name + '=')) {
+            value = decodeURIComponent(c.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return value;
+    }
+
+    async function toggleLike(postId, btn) {
+      const res = await fetch(`/post/${postId}/like/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        btn.innerText = `${data.liked ? '❤️' : '🤍'} ${data.count}`;
+      }
+    }
+
+    async function toggleFollow(username, btn) {
+      const res = await fetch(`/profile/${username}/follow/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        btn.innerText = data.following ? 'Unfollow' : 'Follow';
+        btn.className = data.following
+          ? 'px-4 py-1.5 rounded-lg text-sm font-semibold border border-gray-300 hover:bg-gray-100'
+          : 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700';
+        document.getElementById('follower-count').innerText = data.count;
+      }
+    }
+  </script>
+</body>
+</html>

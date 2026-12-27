@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+  <!-- Create Post Form -->
+  <form method="post" class="bg-white p-4 rounded-xl shadow-sm border mb-6">
+    {% csrf_token %}
+    <textarea name="content" rows="3" required placeholder="What's on your mind, {{ user.username }}?"
+      class="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+    <div class="flex justify-end mt-2">
+      <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700">
+        Post
+      </button>
+    </div>
+  </form>
+
+  <!-- Posts Feed -->
+  <div class="space-y-4">
+    {% for post in posts %}
+      <div class="bg-white p-5 rounded-xl shadow-sm border">
+        <div class="flex justify-between items-center mb-2">
+          <a href="{% url 'profile' post.author.username %}" class="font-bold text-blue-600 hover:underline">
+            @{{ post.author.username }}
+          </a>
+          <span class="text-xs text-gray-400">{{ post.created_at|timesince }} ago</span>
+        </div>
+
+        <p class="text-gray-800 whitespace-pre-line mb-4">{{ post.content }}</p>
+
+        <!-- Like Button -->
+        <div class="border-t pt-3 flex items-center gap-4">
+          <button type="button" data-post-id="{{ post.id }}" onclick="toggleLike(this.dataset.postId, this)"
+            class="text-sm font-medium px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200">
+            {% if user in post.likes.all %}❤️{% else %}🤍{% endif %} {{ post.likes.count }}
+          </button>
+          <span class="text-sm text-gray-500">💬 {{ post.comments.count }} comments</span>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="mt-4 bg-gray-50 p-3 rounded-lg space-y-2">
+          {% for comment in post.comments.all %}
+            <div class="text-sm">
+              <a href="{% url 'profile' comment.author.username %}" class="font-semibold hover:underline">
+                @{{ comment.author.username }}:
+              </a>
+              <span>{{ comment.text }}</span>
+            </div>
+          {% endfor %}
+
+          <form method="post" action="{% url 'add_comment' post.id %}" class="flex gap-2 pt-2">
+            {% csrf_token %}
+            <input type="text" name="text" required placeholder="Write a comment..."
+              class="flex-1 text-sm border rounded-lg px-3 py-1.5 bg-white">
+            <button type="submit" class="text-sm bg-gray-800 text-white px-3 py-1.5 rounded-lg hover:bg-black">
+              Reply
+            </button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-center text-gray-500 py-10">No posts yet. Be the first to share something!</p>
+    {% endfor %}
+  </div>
+{% endblock %}
